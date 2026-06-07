@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام جودة استمارات المواد الدراسية الإحصائي الموحد</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f8fafc;
+        }
+        @media print {
+            header, form, #active-list, #export-pdf-btn, #save-btn, footer, .lg\:col-span-1, .actions-column {
+                display: none !important;
+            }
+            main, .lg\:col-span-2 {
+                width: 100% !important;
+                display: block !important;
+                background: white !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            body { background: white !important; color: black !important; }
+            #pdf-report-table-section, #global-section { display: block !important; page-break-inside: avoid; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col bg-slate-50/50">
+
+    <header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white shadow-xl">
+        <div class="max-w-7xl mx-auto px-6 py-6 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold tracking-wide text-indigo-200">نظام التدقيق الإلكتروني لجودة استمارات المواد الدراسية</h1>
+                <p class="text-slate-400 text-sm mt-1">منصة الرصد والمتابعة الإحصائية واحتساب نسب التطابق والتحليل الإجمالي</p>
+            </div>
+            <div class="bg-white/10 backdrop-blur-md px-5 py-2 rounded-xl border border-white/10 text-center">
+                <span class="text-xs text-slate-300 block">العام الدراسي الحالي</span>
+                <span class="text-lg font-bold text-amber-400">2026 م</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 md:px-6 py-8 flex-grow w-full grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <section class="lg:col-span-1 space-y-6">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+                <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+                    <span class="w-2 h-5 bg-indigo-600 rounded-full inline-block"></span>
+                    استعلام واستعراض مادة
+                </h2>
+                
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">المادة الدراسية:</label>
+                        <select id="subject-select" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-bold text-indigo-950">
+                            </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 pt-2">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-150 text-center">
+                        <span class="block text-xs text-slate-500 mb-1">العدد الكلي للاستمارات</span>
+                        <input type="number" id="total-forms" class="w-full bg-transparent text-center font-bold text-slate-800 text-lg focus:outline-none" readonly>
+                    </div>
+                    <div class="bg-rose-50/40 p-3 rounded-xl border border-rose-150 text-center">
+                        <span class="block text-xs text-rose-600 mb-1">غير المطابقة</span>
+                        <input type="number" id="non-compliant-forms" class="w-full bg-transparent text-center font-bold text-rose-600 text-lg focus:outline-none" readonly>
+                    </div>
+                </div>
+
+                <button id="save-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 px-4 rounded-xl shadow-md transition-all duration-200 flex justify-center items-center gap-2 cursor-pointer text-sm">
+                    💾 حفظ مخرجات هذه المادة بالتقرير الإجمالي
+                </button>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3 mb-3 flex items-center gap-2">
+                    <span class="w-2 h-5 bg-emerald-600 rounded-full inline-block"></span>
+                    المواد المدرجة بالتقرير الإجمالي
+                </h2>
+                <div id="active-list" class="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs text-slate-400 text-center py-2">
+                    اضغط على زر الحفظ لإضافة المواد هنا وبناء الرسم البياني الشامل...
+                </div>
+                
+                <button id="export-pdf-btn" class="w-full mt-3 bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all flex justify-center items-center gap-2 cursor-pointer hidden">
+                    📄 إصدار وتنزيل تقرير الـ PDF النهائي
+                </button>
+            </div>
+        </section>
+
+        <section class="lg:col-span-2 space-y-6">
+            
+            <div id="pdf-report-header" class="hidden border-b-4 border-double border-indigo-950 pb-4 text-center">
+                <h1 class="text-2xl font-bold text-indigo-950">تقرير إحصائي موحد لجودة مخرجات المواد الدراسية</h1>
+                <p class="text-sm text-slate-500 mt-1">مستخرج رسمي من المنظومة الإلكترونية لعام 2026 م</p>
+                <p class="text-xs text-slate-400 mt-2 text-left">تاريخ الاستخراج: <span id="pdf-date"></span></p>
+            </div>
+
+            <div id="single-subject-section" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 mb-4 flex items-center gap-2">
+                    <span class="w-2 h-5 bg-amber-500 rounded-full inline-block"></span>
+                    التحليل الإحصائي المباشر للمادة: <span id="current-subject-name" class="text-indigo-600"></span>
+                </h2>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
+                    <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-100 text-center">
+                        <span class="text-xs text-slate-500 block mb-0.5">العدد الكلي</span>
+                        <span id="stat-total" class="text-lg font-bold text-slate-700">0</span>
+                    </div>
+                    <div class="bg-emerald-50/50 p-3 rounded-xl border border-emerald-100 text-center">
+                        <span class="text-xs text-emerald-600 block mb-0.5">المطابقة</span>
+                        <span id="stat-compliant" class="text-lg font-bold text-emerald-600">0</span>
+                    </div>
+                    <div class="bg-rose-50/50 p-3 rounded-xl border border-rose-100 text-center">
+                        <span class="text-xs text-rose-600 block mb-0.5">غير المطابقة</span>
+                        <span id="stat-non-compliant" class="text-lg font-bold text-rose-600">0</span>
+                    </div>
+                    <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-100 text-center">
+                        <span class="text-xs text-indigo-600 block mb-0.5">نسبة عدم التطابق</span>
+                        <span id="stat-ratio" class="text-lg font-extrabold text-indigo-700">0%</span>
+                    </div>
+                </div>
+
+                <div class="w-full bg-slate-50 rounded-xl p-3 border border-slate-150 flex justify-center" style="height: 200px;">
+                    <canvas id="singleSubjectChart"></canvas>
+                </div>
+            </div>
+
+            <div id="pdf-report-table-section" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 hidden">
+                <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 mb-3 flex items-center gap-2">
+                    <span class="w-2 h-5 bg-indigo-950 rounded-full inline-block"></span>
+                    أولاً: جدول المخرجات الإجمالية للمواد المحفوظة
+                </h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-center border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-indigo-950 text-white font-medium">
+                                <th class="p-2.5 rounded-r-lg border border-slate-200">المادة الدراسية</th>
+                                <th class="p-2.5 border border-slate-200">العدد الكلي للاستمارات</th>
+                                <th class="p-2.5 border border-slate-200 text-emerald-300">الاستمارات المطابقة</th>
+                                <th class="p-2.5 border border-slate-200 text-rose-300">الاستمارات غير المطابقة</th>
+                                <th class="p-2.5 border border-slate-200">نسبة عدم التطابق</th>
+                                <th class="p-2.5 rounded-l-lg border border-slate-200 actions-column">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-table-body">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="global-section" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 hidden">
+                <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 mb-4 flex items-center gap-2">
+                    <span class="w-2 h-5 bg-indigo-900 rounded-full inline-block"></span>
+                    ثانياً: التحليل المقارن التراكمي للمواد المحفوظة (إجمالي المواد المدخلة)
+                </h2>
+                <div class="w-full bg-slate-50 rounded-xl p-3 border border-slate-150">
+                    <canvas id="globalChart" height="110"></canvas>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <footer class="bg-slate-900 text-slate-500 text-center py-4 border-t border-slate-800 text-xs">
+        نظام التطوير والجودة الإحصائي الموحد &copy; 2026 م
+    </footer>
+
+    <script>
+        // قاعدة البيانات الثابتة والملتزمة بالكامل بالمواد والنسب المحددة سلفاً
+        const database = {
+            "جغرافيا و التقنيات الحديثة": { total: 12, nonCompliant: 1 },
+            "الرياضيات الاساسية": { total: 31, nonCompliant: 6 },
+            "التربية الاسلامية": { total: 32, nonCompliant: 4 },
+            "الكيمياء": { total: 29, nonCompliant: 1 },
+            "التاريخ": { total: 18, nonCompliant: 5 },
+            "اللغة الانجليزية": { total: 31, nonCompliant: 7 },
+            "الرياضيات المتقدمة": { total: 29, nonCompliant: 4 },
+            "اللغة العربية": { total: 30, nonCompliant: 2 },
+            "الدراسات الاجتماعية": { total: 30, nonCompliant: 7 },
+            "الاحياء": { total: 26, nonCompliant: 1 },
+            "الفيزياء": { total: 24, nonCompliant: 0 },
+            "الفنون التشكيلية": { total: 10, nonCompliant: 0 },
+            "تقنية المعلومات": { total: 2, nonCompliant: 0 },
+            "المهارات الموسيقية": { total: 10, nonCompliant: 0 },
+            "الرياضة المدرسية": { total: 36, nonCompliant: 1 },
+            "العلوم البيئية": { total: 30, nonCompliant: 0 }
+        };
+
+        // الكائن التراكمي للمواد المحفوظة لإنتاج الرسم البياني الشامل
+        let globalSavedData = {};
+
+        let singleChartInstance = null;
+        let globalChartInstance = null;
+
+        // عناصر واجهة المستخدم
+        const subjectSelect = document.getElementById('subject-select');
+        const totalFormsInput = document.getElementById('total-forms');
+        const nonCompliantInput = document.getElementById('non-compliant-forms');
+        const saveBtn = document.getElementById('save-btn');
+        const activeListContainer = document.getElementById('active-list');
+        const exportPdfBtn = document.getElementById('export-pdf-btn');
+        
+        const currentSubjectNameEl = document.getElementById('current-subject-name');
+        const statTotalEl = document.getElementById('stat-total');
+        const statCompliantEl = document.getElementById('stat-compliant');
+        const statNonCompliantEl = document.getElementById('stat-non-compliant');
+        const statRatioEl = document.getElementById('stat-ratio');
+        
+        const pdfReportTableSection = document.getElementById('pdf-report-table-section');
+        const reportTableBody = document.getElementById('report-table-body');
+        const globalSection = document.getElementById('global-section');
+
+        // تغذية قائمة المواد بالكامل بـ 16 مادة الملتزم بها
+        function initSubjectsDropdown() {
+            subjectSelect.innerHTML = '';
+            Object.keys(database).forEach(sub => {
+                let option = document.createElement('option');
+                option.value = sub;
+                option.textContent = sub;
+                subjectSelect.appendChild(option);
+            });
+            fetchAndAnalyzeAutomatically();
+        }
+
+        // 🔄 وظيفة الاستعلام والتحليل التلقائي الفوري بمجرد الاختيار
+        function fetchAndAnalyzeAutomatically() {
+            const subject = subjectSelect.value;
+
+            if (subject && database[subject]) {
+                const record = database[subject];
+                
+                totalFormsInput.value = record.total;
+                nonCompliantInput.value = record.nonCompliant;
+
+                const total = record.total;
+                const nonCompliant = record.nonCompliant;
+                const compliant = total - nonCompliant;
+                const ratio = ((nonCompliant / total) * 100).toFixed(1);
+
+                currentSubjectNameEl.textContent = subject;
+                statTotalEl.textContent = total;
+                statCompliantEl.textContent = compliant;
+                statNonCompliantEl.textContent = nonCompliant;
+                statRatioEl.textContent = `%${ratio}`;
+
+                renderSingleChart(compliant, nonCompliant);
+            }
+        }
+
+        subjectSelect.addEventListener('change', fetchAndAnalyzeAutomatically);
+
+        // 💾 زر حفظ المادة الحالية لبناء تقرير ومخطط إجمالي تراكمي
+        saveBtn.addEventListener('click', () => {
+            const subject = subjectSelect.value;
+            const total = parseInt(totalFormsInput.value);
+            const nonCompliant = parseInt(nonCompliantInput.value);
+
+            if (!subject || isNaN(total)) return;
+
+            const compliant = total - nonCompliant;
+            const ratio = ((nonCompliant / total) * 100).toFixed(1);
+
+            globalSavedData[subject] = { total, nonCompliant, compliant, ratio };
+            
+            updateUIForGlobalReport();
+        });
+
+        // 🗑️ دالة حذف المادة من جدول المخرجات الإجمالي وإعادة بناء التقارير
+        function deleteSubjectRecord(subjectKey) {
+            if (globalSavedData[subjectKey]) {
+                delete globalSavedData[subjectKey];
+                updateUIForGlobalReport();
+            }
+        }
+
+        // تحديث جدول ورسم بياني التقرير الإجمالي للمواد المحفوظة
+        function updateUIForGlobalReport() {
+            const keys = Object.keys(globalSavedData);
+            
+            if (keys.length === 0) {
+                activeListContainer.innerHTML = 'اضغط على زر الحفظ لإضافة المواد هنا وبناء الرسم البياني الشامل...';
+                activeListContainer.className = "space-y-2 max-h-56 overflow-y-auto pr-1 text-xs text-slate-400 text-center py-2";
+                exportPdfBtn.classList.add('hidden');
+                pdfReportTableSection.classList.add('hidden');
+                globalSection.classList.add('hidden');
+                return;
+            }
+
+            exportPdfBtn.classList.remove('hidden');
+            pdfReportTableSection.classList.remove('hidden');
+            globalSection.classList.remove('hidden');
+
+            // تحديث القائمة الجانبية للمواد المضافة للتقرير حالياً
+            activeListContainer.innerHTML = '';
+            activeListContainer.className = "space-y-2 max-h-56 overflow-y-auto pr-1";
+            keys.forEach(sub => {
+                let div = document.createElement('div');
+                div.className = "flex justify-between items-center p-2 rounded-lg bg-slate-50 border border-slate-100 text-[11px] font-medium text-slate-700";
+                div.innerHTML = `<span>${sub}</span><span class="bg-indigo-600 text-white font-bold px-2 py-0.5 rounded-full">%${globalSavedData[sub].ratio}</span>`;
+                activeListContainer.appendChild(div);
+            });
+
+            // تعبئة جدول المخرجات الإجمالي المعتمد وإدراج زر الحذف لكل صف
+            reportTableBody.innerHTML = '';
+            keys.forEach(sub => {
+                const data = globalSavedData[sub];
+                let row = document.createElement('tr');
+                row.className = 'border-b border-slate-100 text-xs hover:bg-slate-50/80 transition-colors';
+                row.innerHTML = `
+                    <td class="p-2.5 font-bold text-slate-700 text-right">${sub}</td>
+                    <td class="p-2.5 text-slate-600">${data.total}</td>
+                    <td class="p-2.5 font-bold text-emerald-600">${data.compliant}</td>
+                    <td class="p-2.5 font-bold text-rose-600">${data.nonCompliant}</td>
+                    <td class="p-2.5 font-extrabold text-indigo-600">%${data.ratio}</td>
+                    <td class="p-2.5 actions-column">
+                        <button onclick="deleteSubjectRecord('${sub}')" class="bg-rose-50 text-rose-600 hover:bg-rose-100 font-medium px-2 py-1 rounded border border-rose-200 transition-all cursor-pointer" title="حذف هذه المادة من التقرير">
+                            🗑️ حذف
+                        </button>
+                    </td>
+                `;
+                reportTableBody.appendChild(row);
+            });
+
+            renderGlobalChart();
+        }
+
+        // رسم المخطط الدائري التلقائي الفوري (Doughnut Chart) للمادة المستعلم عنها
+        function renderSingleChart(compliant, nonCompliant) {
+            const ctx = document.getElementById('singleSubjectChart').getContext('2d');
+            if (singleChartInstance) singleChartInstance.destroy();
+            singleChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['استمارات مطابقة', 'استمارات غير مطابقة'],
+                    datasets: [{
+                        data: [compliant, nonCompliant],
+                        backgroundColor: ['#10b981', '#f43f5e'],
+                        borderWidth: 1.5,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '75%', plugins: { legend: { position: 'bottom', labels: { font: { family: 'Tajawal', size: 10 } } } } }
+            });
+        }
+
+        // رسم وتعديل المخطط العمودي التراكمي (Stacked Bar Chart) لجميع المواد المحفوظة
+        function renderGlobalChart() {
+            const ctx = document.getElementById('globalChart').getContext('2d');
+            if (globalChartInstance) globalChartInstance.destroy();
+
+            const subjects = Object.keys(globalSavedData);
+            const compliantData = subjects.map(s => globalSavedData[s].compliant);
+            const nonCompliantData = subjects.map(s => globalSavedData[s].nonCompliant);
+
+            globalChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: subjects,
+                    datasets: [
+                        { label: 'استمارات مطابقة', data: compliantData, backgroundColor: '#3b82f6', borderRadius: 4 },
+                        { label: 'استمارات غير مطابقة', data: nonCompliantData, backgroundColor: '#f43f5e', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Tajawal', size: 9 } } },
+                        y: { stacked: true, grid: { color: '#f1f5f9' }, ticks: { font: { family: 'Tajawal', size: 10 } } }
+                    },
+                    plugins: { legend: { position: 'top', labels: { font: { family: 'Tajawal', size: 11 } } } }
+                }
+            });
+        }
+
+        // إصدار التقرير الرسمي الشامل والطباعة الفورية الورقية أو الحفظ كـ PDF
+        exportPdfBtn.addEventListener('click', () => {
+            const today = new Date();
+            document.getElementById('pdf-date').textContent = today.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            
+            document.getElementById('pdf-report-header').classList.remove('hidden');
+            setTimeout(() => {
+                window.print();
+                document.getElementById('pdf-report-header').classList.add('hidden');
+            }, 250);
+        });
+
+        // إقلاع النظام وتشغيل الخيارات الافتراضية فور تحميل الصفحة
+        initSubjectsDropdown();
+    </script>
+</body>
+</html>
